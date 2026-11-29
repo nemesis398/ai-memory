@@ -51,7 +51,8 @@ with neither, it prints one WARN and checks everything else.
 ## Configure
 
 The values live in `${XDG_CONFIG_HOME:-~/.config}/ai-memory/config.json`, or
-in the file `AI_MEMORY_CONFIG` names. `config.example.json` shows the shape.
+in the file `AI_MEMORY_CONFIG` names. `config.example.json` shows the shape,
+and `/galdr:setup` asks its keys to write the file.
 
 | Key | Type | What it is |
 | --- | --- | --- |
