@@ -1,15 +1,21 @@
 # ai-memory
 
-A [Claude Code](https://claude.com/claude-code) plugin that keeps an agent's
-memory as notes in an [Obsidian](https://obsidian.md) vault: one fact per
-note in `AI/memory/`, and a `description` that the hooks inject as a single
-line when a session needs it.
+Memory notes for [Claude Code](https://claude.com/claude-code) in an [Obsidian](https://obsidian.md) vault: one fact per note, with hooks that bring it back when it matters.
 
-Most memory stores grow into a pile of session logs that nobody reads. This
-one asks four questions before a note is written (not derivable, changes
-behavior, lasts, verified), sends a fact to a better home first (a skill, the
-agent instructions, a machine's runbook), and injects only the lines a prompt
-or an error message points at.
+## Why
+
+Most memory stores grow into a pile of session logs that nobody reads. This one asks four questions before a note is written: can it be derived, does it change behavior, will it last, is it verified? If a fact has a better home, such as a skill or a runbook, it goes there. And a session only gets the pinned notes, and the lines that its prompt or its error message points at.
+
+## An example
+
+You write "I changed the .env file, restart the caddy container with docker". The word `docker` belongs to the domain `homelab`, so the hook adds the notes of that domain to the prompt, one line each. One of them:
+
+```text
+- docker-compose-keeps-the-old-env-file: `docker compose restart` keeps the old
+  environment: after a change in `.env`, run `docker compose up -d`.
+```
+
+Claude then takes the right command the first time.
 
 ## What it does
 
