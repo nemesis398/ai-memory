@@ -54,6 +54,32 @@ outside the standard library. For the Markdown check the lint runs the
 binary `AI_MEMORY_MDLINT` names, else `markdownlint-cli2` on the `PATH`;
 with neither, it prints one WARN and checks everything else.
 
+## Antigravity
+
+In Antigravity (`agy`), install the plugin:
+
+```text
+agy plugin install https://github.com/nemesis398/ai-memory
+```
+
+The skill works as in Claude Code. The plugin ships a native
+`.antigravity-plugin/plugin.json` and a root `hooks.json`, so Antigravity
+runs the adapters in `skills/ai-memory/adapters/antigravity/` and leaves the
+Claude Code hooks in `hooks/hooks.json` alone.
+
+What works:
+
+- `SessionStart` injects the pinned lines once per `conversationId`.
+- `PreInvocation` with `invocationNum` 0, the start of a turn, injects the
+  digest and the matching lines; later steps of the same turn reply `{}`.
+
+Antigravity has no event for `PostToolUseFailure` in practice, because a
+failed command is not a tool error there, so the symptom hook does not run.
+The adapter contract has no field that tells a subagent apart yet, so the
+rule that subagents get nothing applies to Claude Code only for now. The tool
+names the skill uses read differently in Antigravity; the
+[tool reference](skills/ai-memory/references/antigravity-tools.md) lists them.
+
 ## Configure
 
 The values live in `${XDG_CONFIG_HOME:-~/.config}/ai-memory/config.json`, or

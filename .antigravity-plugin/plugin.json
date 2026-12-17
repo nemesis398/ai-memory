@@ -1,0 +1,5 @@
+{
+  "name": "ai-memory",
+  "version": "0.2.1",
+  "description": "Memory notes for Claude Code in an Obsidian vault: one fact per note, a description injected as one line by three hooks, a lint, and a sweep that proposes what to keep."
+}
