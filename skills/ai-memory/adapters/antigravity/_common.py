@@ -15,28 +15,37 @@ which key to set in which file, and injects nothing. The script modules
 module level, so a missing one fails open under `run`. A hook that prints
 anything but its one JSON line breaks the turn, so `run` catches
 BaseException and drops whatever the handler printed.
+
+The fail-open helpers (the kill switch, the state root, the `hook.log`
+logging and `not_set`) are the Claude adapter's, loaded from
+`adapters/claude/_common.py` so they exist once. The reply shapes, the
+fallback, the input mapping and `run` are Antigravity's own.
 """
 from __future__ import annotations
 
 import contextlib
+import importlib.util
 import io
 import json
 import os
 import sys
-import traceback
 from collections.abc import Callable
-from datetime import datetime
 from pathlib import Path
 from typing import NoReturn
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+_CLAUDE_COMMON = Path(__file__).resolve().parents[1] / "claude" / "_common.py"
+_spec = importlib.util.spec_from_file_location("_ai_memory_claude_common", _CLAUDE_COMMON)
+_claude = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_claude)
 
-CONTEXT_CAP = 9000
-
-
-def disabled() -> bool:
-    """The kill switch: `AI_MEMORY_DISABLED=1`, and nothing else, means off."""
-    return os.environ.get("AI_MEMORY_DISABLED") == "1"
+CONTEXT_CAP = _claude.CONTEXT_CAP
+disabled = _claude.disabled
+state_root = _claude.state_root
+_append = _claude._append
+_stamp = _claude._stamp
+_log_failure = _claude._log_failure
+log_problems = _claude.log_problems
+not_set = _claude.not_set
 
 
 def fallback(event: str) -> dict:
@@ -44,74 +53,22 @@ def fallback(event: str) -> dict:
     return {"decision": "allow"} if event == "PreToolUse" else {}
 
 
+def is_subagent(payload: dict) -> bool:
+    """Whether the hook fired inside a subagent, which gets no memory.
+
+    Antigravity has no agent id: a subagent's `conversationId` differs from
+    its `rootConversationId`. A missing or blank `rootConversationId` counts
+    as a main session.
+    """
+    root = payload.get("rootConversationId")
+    if not isinstance(root, str) or not root:
+        return False
+    return payload.get("conversationId") != root
+
+
 def emit(text: str) -> dict:
     """The Antigravity reply that adds `text` to the context, cut at CONTEXT_CAP."""
     return {"injectSteps": [{"userMessage": text[:CONTEXT_CAP]}]}
-
-
-def state_root() -> Path:
-    """`state.state_root()`, repeated here so a broken `state.py` is logged too.
-
-    A test holds the two to the same answer.
-    """
-    override = os.environ.get("AI_MEMORY_STATE_ROOT")
-    if override:
-        return Path(override)
-    return Path.home() / ".local" / "state" / "ai-memory"
-
-
-def _append(text: str) -> None:
-    """Append `text` to `hook.log` in the state root, creating the root."""
-    root = state_root()
-    root.mkdir(parents=True, exist_ok=True)
-    with (root / "hook.log").open("a", encoding="utf-8") as fh:
-        fh.write(text)
-
-
-def _stamp() -> str:
-    """The time and the hook's script name that open every hook.log entry."""
-    return f"{datetime.now().astimezone().isoformat(timespec='seconds')} {Path(sys.argv[0]).name}"
-
-
-def _log_failure() -> None:
-    """Append the exception being handled to `hook.log`, under a stamp.
-
-    A failure to log is swallowed as well: the hook still has to exit 0 when
-    the state root cannot be written.
-    """
-    try:
-        _append(f"{_stamp()}\n{traceback.format_exc().rstrip()}\n")
-    except BaseException:
-        pass
-
-
-def log_problems(problems: list[tuple[str, str]]) -> None:
-    """Append each (rel, reason) pair from `notes.load_notes` to `hook.log`.
-
-    One line each, under the stamp, with the path and the reason and never
-    the note's text. A failure to log is swallowed, so it never costs the
-    hook what it injects.
-    """
-    if not problems:
-        return
-    try:
-        stamp = _stamp()
-        _append("".join(f"{stamp} {rel}: {' '.join(reason.split())}\n"
-                        for rel, reason in problems))
-    except BaseException:
-        pass
-
-
-def not_set(exc: Exception) -> None:
-    """Say on one stderr line which value to set, and in which file.
-
-    A skill that is not set up is no failure, so nothing goes to `hook.log`
-    and nothing is injected. A failure to write is swallowed.
-    """
-    try:
-        print(f"ai-memory: {' '.join(str(exc).split())}", file=sys.stderr, flush=True)
-    except BaseException:
-        pass
 
 
 def _nonblank(value: object) -> bool:

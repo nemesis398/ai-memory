@@ -11,8 +11,10 @@ non-number `invocationNum` counts as 0, as the shim treats it.
 The prompt is `lastUserInput`. Two kinds of block go out in this order, as
 under Claude Code: a digest for each domain the prompt touches and the turn
 has not had a digest of, in name order, then the matching lines, within
-CONTEXT_CAP. Nothing is repeated within a conversation. The script modules
-are imported inside the handler (see `_common`).
+CONTEXT_CAP. Nothing is repeated within a conversation. A subagent gets
+nothing: its `rootConversationId` differs from its `conversationId` (see
+`_common.is_subagent`). The script modules are imported inside the handler
+(see `_common`).
 """
 from __future__ import annotations
 
@@ -34,7 +36,7 @@ def _invocation_num(payload: dict) -> float:
 
 
 def handle(payload: dict) -> dict | None:
-    if _invocation_num(payload) > 0:
+    if _common.is_subagent(payload) or _invocation_num(payload) > 0:
         return None
     prompt = payload.get("lastUserInput")
     if not isinstance(prompt, str) or not prompt.strip():

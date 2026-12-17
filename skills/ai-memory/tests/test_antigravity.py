@@ -13,6 +13,7 @@ PreToolUse fail-open reply.
 from __future__ import annotations
 
 import ast
+import importlib.util
 import json
 import re
 import shutil
@@ -24,6 +25,7 @@ from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1]
 ANTIGRAVITY = SKILL / "adapters" / "antigravity"
+CLAUDE = SKILL / "adapters" / "claude"
 PLUGIN = SKILL.parents[1]
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "antigravity"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -177,6 +179,26 @@ class SessionStartTest(AdapterCase):
         other = {**payload, "conversationId": "11111111-1111-1111-1111-111111111111"}
         self.assertEqual(self.injected(START, other), PINNED_TEXT)
 
+    def test_a_subagent_gets_nothing(self):
+        payload = fixture("SessionStart",
+                          rootConversationId="11111111-1111-1111-1111-111111111111")
+        self.assertQuiet(self.drive(START, payload))
+        self.assertEqual(self.logged(), [])
+        self.assertEqual(self.sessions(), [])
+        self.assertEqual(self.hook_log(), "")
+
+    def test_a_matching_root_conversation_id_is_a_main_session(self):
+        payload = fixture("SessionStart")
+        payload["rootConversationId"] = payload["conversationId"]
+        self.assertEqual(self.reply(START, payload),
+                         {"injectSteps": [{"userMessage": PINNED_TEXT}]})
+
+    def test_a_missing_root_conversation_id_is_a_main_session(self):
+        payload = fixture("SessionStart")
+        self.assertNotIn("rootConversationId", payload)
+        self.assertEqual(self.reply(START, payload),
+                         {"injectSteps": [{"userMessage": PINNED_TEXT}]})
+
 
 class PreInvocationTest(AdapterCase):
     def test_invocation_zero_gets_the_digest_and_matches(self):
@@ -221,6 +243,29 @@ class PreInvocationTest(AdapterCase):
                     payload["invocationNum"] = value
                 self.assertEqual(self.injected(PRE, payload), HOMELAB_TEXT)
 
+    def test_a_subagent_gets_nothing(self):
+        payload = fixture("PreInvocation",
+                          lastUserInput="Why does docker restart caddy every night?",
+                          rootConversationId="11111111-1111-1111-1111-111111111111")
+        self.assertQuiet(self.drive(PRE, payload))
+        self.assertEqual(self.logged(), [])
+        self.assertEqual(self.sessions(), [])
+        self.assertEqual(self.hook_log(), "")
+
+    def test_a_matching_root_conversation_id_is_a_main_session(self):
+        payload = fixture("PreInvocation",
+                          lastUserInput="Why does docker restart caddy every night?")
+        payload["rootConversationId"] = payload["conversationId"]
+        self.assertEqual(self.reply(PRE, payload),
+                         {"injectSteps": [{"userMessage": HOMELAB_TEXT}]})
+
+    def test_a_missing_root_conversation_id_is_a_main_session(self):
+        payload = fixture("PreInvocation",
+                          lastUserInput="Why does docker restart caddy every night?")
+        self.assertNotIn("rootConversationId", payload)
+        self.assertEqual(self.reply(PRE, payload),
+                         {"injectSteps": [{"userMessage": HOMELAB_TEXT}]})
+
 
 class FailOpenTest(AdapterCase):
     def test_a_broken_vault_path_replies_nothing_and_logs_a_traceback(self):
@@ -248,6 +293,8 @@ class FailOpenTest(AdapterCase):
         (skill / "scripts").mkdir(parents=True)
         copied = skill / "adapters" / "antigravity"
         copied.mkdir(parents=True)
+        (skill / "adapters" / "claude").mkdir(parents=True)
+        shutil.copy(CLAUDE / "_common.py", skill / "adapters" / "claude")
         for name in ("_common.py", *HOOKS):
             shutil.copy(ANTIGRAVITY / name, copied)
         cases = ((START, fixture("SessionStart")),
@@ -371,6 +418,18 @@ def module_level_imports(tree: ast.AST) -> list[str]:
 
 
 class StructureTest(unittest.TestCase):
+    def test_the_shared_helpers_come_from_the_claude_module(self):
+        spec = importlib.util.spec_from_file_location(
+            "_antigravity_common_in_test", ANTIGRAVITY / "_common.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        claude = CLAUDE / "_common.py"
+        for name in ("disabled", "state_root", "_append", "_stamp", "_log_failure",
+                     "log_problems", "not_set"):
+            with self.subTest(name=name):
+                self.assertEqual(
+                    Path(getattr(module, name).__code__.co_filename).resolve(), claude)
+
     def test_the_antigravity_tree_holds_the_two_adapters(self):
         self.assertEqual(sorted(p.name for p in ANTIGRAVITY.glob("*.py") if p.name != "_common.py"),
                          sorted(HOOKS))
@@ -448,6 +507,13 @@ class PluginWiringTest(unittest.TestCase):
         for name in ("run_command", "ask_question", "AGENTS.md"):
             with self.subTest(name=name):
                 self.assertIn(name, content)
+
+    def test_the_docs_say_subagents_get_nothing_under_antigravity(self):
+        for rel in (PLUGIN / "README.md", SKILL / "references" / "antigravity-tools.md"):
+            with self.subTest(path=rel.name):
+                content = rel.read_text(encoding="utf-8")
+                self.assertNotIn("no field that tells a subagent apart", content)
+                self.assertIn("rootConversationId", content)
 
 
 if __name__ == "__main__":

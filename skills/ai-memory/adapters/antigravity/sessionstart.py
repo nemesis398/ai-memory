@@ -5,9 +5,11 @@
 Antigravity sends `conversationId` and no `source` field; the adapter contract
 maps `source` to `startup`, so every start gets the pinned lines the
 conversation was not given yet, newest first, within PINNED_BUDGET. A second
-SessionStart for the same `conversationId` gets nothing. The reply wraps the
-text in Antigravity's `injectSteps`. The script modules are imported inside
-the handler, so a missing one fails open under `_common.run()`.
+SessionStart for the same `conversationId` gets nothing. A subagent gets
+nothing either: its `rootConversationId` differs from its `conversationId`
+(see `_common.is_subagent`). The reply wraps the text in Antigravity's
+`injectSteps`. The script modules are imported inside the handler, so a
+missing one fails open under `_common.run()`.
 """
 from __future__ import annotations
 
@@ -17,6 +19,8 @@ EVENT = "SessionStart"
 
 
 def handle(payload: dict) -> dict | None:
+    if _common.is_subagent(payload):
+        return None
     import notes
     import retrieve
     import state

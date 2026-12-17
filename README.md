@@ -75,8 +75,8 @@ What works:
 
 Antigravity has no event for `PostToolUseFailure` in practice, because a
 failed command is not a tool error there, so the symptom hook does not run.
-The adapter contract has no field that tells a subagent apart yet, so the
-rule that subagents get nothing applies to Claude Code only for now. The tool
+Subagents get nothing: a hook in a subagent carries a `rootConversationId`
+that differs from its `conversationId`, and the adapters reply `{}`. The tool
 names the skill uses read differently in Antigravity; the
 [tool reference](skills/ai-memory/references/antigravity-tools.md) lists them.
 

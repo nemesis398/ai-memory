@@ -23,6 +23,6 @@ the names it uses are Claude Code's. Read them as follows:
   the Antigravity adapters in `skills/ai-memory/adapters/antigravity/`.
   Antigravity has no event for `PostToolUseFailure` in practice, so the
   symptom hook does not run there.
-- Subagents: the adapter contract has no field that tells a subagent apart
-  yet (see galdr's `docs/antigravity-adapters.md`), so the rule that subagents
-  get nothing applies to Claude Code only for now.
+- Subagents: a hook in a subagent carries a `rootConversationId` that differs
+  from its `conversationId`; the memory adapters inject nothing there, as in
+  Claude Code.
