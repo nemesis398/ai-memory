@@ -34,9 +34,16 @@ from pathlib import Path
 from typing import NoReturn
 
 _CLAUDE_COMMON = Path(__file__).resolve().parents[1] / "claude" / "_common.py"
-_spec = importlib.util.spec_from_file_location("_ai_memory_claude_common", _CLAUDE_COMMON)
-_claude = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(_claude)
+try:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+    _spec = importlib.util.spec_from_file_location("_ai_memory_claude_common", _CLAUDE_COMMON)
+    _claude = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(_claude)
+except BaseException:
+    # The Claude module is missing or broken. Every hook in this tree answers
+    # `{}` as its fallback, so print that and leave.
+    print("{}", flush=True)
+    os._exit(0)
 
 CONTEXT_CAP = _claude.CONTEXT_CAP
 disabled = _claude.disabled
@@ -56,9 +63,9 @@ def fallback(event: str) -> dict:
 def is_subagent(payload: dict) -> bool:
     """Whether the hook fired inside a subagent, which gets no memory.
 
-    Antigravity has no agent id: a subagent's `conversationId` differs from
-    its `rootConversationId`. A missing or blank `rootConversationId` counts
-    as a main session.
+    The two ids are equal in a main session (seen live); that they differ in
+    a subagent is not yet captured. A missing or blank `rootConversationId`
+    counts as a main session.
     """
     root = payload.get("rootConversationId")
     if not isinstance(root, str) or not root:

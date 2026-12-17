@@ -75,9 +75,10 @@ What works:
 
 Antigravity has no event for `PostToolUseFailure` in practice, because a
 failed command is not a tool error there, so the symptom hook does not run.
-Subagents get nothing: a hook in a subagent carries a `rootConversationId`
-that differs from its `conversationId`, and the adapters reply `{}`. The tool
-names the skill uses read differently in Antigravity; the
+Subagents are meant to get nothing: the adapters reply `{}` when a hook's
+`conversationId` differs from its `rootConversationId`. The two are equal in
+a main session (seen live); that they differ in a subagent is not yet
+captured. The tool names the skill uses read differently in Antigravity; the
 [tool reference](skills/ai-memory/references/antigravity-tools.md) lists them.
 
 ## Configure

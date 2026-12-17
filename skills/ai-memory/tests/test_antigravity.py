@@ -308,6 +308,27 @@ class FailOpenTest(AdapterCase):
         self.assertEqual(trace.count("ModuleNotFoundError: No module named"), 2)
         self.assertEqual(self.logged(), [])
 
+    def test_a_missing_claude_common_answers_the_fallback(self):
+        # Without the Claude module the Antigravity harness has nothing to
+        # load its helpers from; it still prints `{}` and exits 0.
+        skill = self.tmp / "skill"
+        (skill / "scripts").mkdir(parents=True)
+        copied = skill / "adapters" / "antigravity"
+        copied.mkdir(parents=True)
+        (skill / "adapters" / "claude").mkdir(parents=True)
+        for name in ("_common.py", *HOOKS):
+            shutil.copy(ANTIGRAVITY / name, copied)
+        cases = ((START, fixture("SessionStart")),
+                 (PRE, fixture("PreInvocation", lastUserInput="ugrep")))
+        for script, payload in cases:
+            with self.subTest(script=script):
+                done = self.drive(script, payload, adapters=copied)
+                self.assertEqual((done.returncode, done.stdout, done.stderr),
+                                 (0, "{}\n", ""))
+        self.assertEqual(self.logged(), [])
+        self.assertEqual(self.sessions(), [])
+        self.assertEqual(self.hook_log(), "")
+
     def test_a_missing_config_is_one_stderr_line_and_no_injection(self):
         config = self.tmp / "absent" / "config.json"
         cases = ((START, fixture("SessionStart")),
