@@ -1,0 +1,18 @@
+{
+  "ai-memory": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 -B ./skills/ai-memory/adapters/antigravity/sessionstart.py",
+        "timeout": 5
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python3 -B ./skills/ai-memory/adapters/antigravity/preinvocation.py",
+        "timeout": 5
+      }
+    ]
+  }
+}

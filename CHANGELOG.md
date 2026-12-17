@@ -4,6 +4,22 @@ All notable changes to this plugin are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-17
+
+### Added
+
+- Antigravity support: a native manifest (`.antigravity-plugin/plugin.json`)
+  and a root `hooks.json` run two adapters under `agy`. SessionStart injects
+  the pinned lines once per conversation, and PreInvocation with
+  `invocationNum` 0 (Claude's UserPromptSubmit) injects the digest and the
+  matching lines. A subagent gets nothing. `references/antigravity-tools.md`
+  maps the skill's Claude tool names to Antigravity's.
+
+### Changed
+
+- Both harnesses share the hook bodies in `scripts/inject.py`; Claude Code's
+  behavior is unchanged.
+
 ## [0.2.1] - 2026-11-26
 
 ### Changed

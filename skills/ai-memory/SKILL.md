@@ -18,6 +18,10 @@ allowed-tools:
 
 !`python3 -B "${CLAUDE_SKILL_DIR}/scripts/skill_values.py" render`
 
+Under Antigravity `${CLAUDE_SKILL_DIR}` is empty and the line above does not
+run: put the absolute path of this skill's directory in its place, run that
+line yourself, and read `references/antigravity-tools.md`.
+
 When Values lists `user.name`, call the user by that name. A line that says
 **Stop.** names a value that is not set, and a line such as
 `vault.area: invalid: ...` names one that is wrong: on either, stop and tell the
@@ -136,6 +140,9 @@ tool, and it replaces `SESSION-ID`. Never write a placeholder in angle
 brackets: markdownlint reads it as inline HTML (MD033). Keep the period inside
 the italics: an emphasized line without closing punctuation reads to
 markdownlint as a heading (MD036). The lint counts both as an ERROR.
+
+In Antigravity (`agy`), where the tool names and the session id differ, see
+`references/antigravity-tools.md`.
 
 The H1 repeats the filename, and the filename is a short claim. Retrieval
 labels every injected line with that filename, and a bare wikilink resolves by
