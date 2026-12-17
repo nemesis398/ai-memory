@@ -71,10 +71,6 @@ def emit(text: str) -> dict:
     return {"injectSteps": [{"userMessage": text[:CONTEXT_CAP]}]}
 
 
-def _nonblank(value: object) -> bool:
-    return isinstance(value, str) and bool(value.strip())
-
-
 def prepare_environment(payload: dict) -> None:
     """Set the environment the shared modules would see through the shim.
 
@@ -87,7 +83,7 @@ def prepare_environment(payload: dict) -> None:
     paths = payload.get("workspacePaths")
     first = paths[0] if isinstance(paths, list) and paths else None
     cwd = payload.get("cwd")
-    project_dir = first if _nonblank(first) else (cwd if isinstance(cwd, str) else "")
+    project_dir = first if isinstance(first, str) and first.strip() else (cwd if isinstance(cwd, str) else "")
     os.environ["CLAUDE_PLUGIN_ROOT"] = plugin_root
     os.environ["CLAUDE_PROJECT_DIR"] = project_dir
     os.environ["AGENT_HARNESS"] = "antigravity"
