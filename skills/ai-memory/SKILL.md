@@ -55,7 +55,7 @@ non-obvious about it and save that.
 **Never save:**
 
 - task progress, completed-work logs, or what happened this session (that's
-  the session note)
+  the session note, or the vault's log)
 - anything restated from CLAUDE.md, a skill, or a memory that was injected
 - negative claims such as "tool X is broken": they harden into refusals that
   outlive the bug
@@ -76,7 +76,7 @@ note in the area. The lint warns on private IPv4 addresses and on long token-lik
 | A correction of a repeatable step | the skill that runs the step |
 | A rule for every session | CLAUDE.md |
 | A fact about one machine | that machine's note or runbook |
-| What happened, what is next | the session note, or the task tracker |
+| What happened, what is next | the session note or the vault's log, or the task tracker |
 | Something that fits none of those | a memory |
 
 **A gotcha lives where it bites.** The gotcha test, defined with the kinds
@@ -238,7 +238,10 @@ the date and the version are what a review re-checks it against.
   review with the user. It starts from the sweep report,
   `python3 -B "${CLAUDE_SKILL_DIR}/scripts/sweep.py" report --since YYYY-MM-DD`
   with the day of the last review, which lists the candidates, the archive
-  proposals and the recurring misses and decides nothing. Put each proposal to
+  proposals and the recurring misses and decides nothing. It reads session
+  notes only: where the `journal` skill keeps a log, the candidates are its
+  lines that start with `Memory candidate:`, and "None" in the report says
+  nothing about them. Put each proposal to
   the user as recommended or not recommended, with a one-line reason, and the
   user confirms each one.
 - **Log what was injected.** Every hook appends what it injected, and why, to

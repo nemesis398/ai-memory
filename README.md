@@ -113,7 +113,8 @@ expects the vault to provide:
   it. Without `.obsidian/`, the skill archives with `mv -n`;
 - session notes in `AI/sessions/` with `type: session` in their frontmatter
   and a `## Memory candidates` heading, where a candidate waits for the
-  weekly review and where `sweep.py` reads it;
+  weekly review and where `sweep.py` reads it. A vault that keeps the
+  `journal` skill's log instead has them as log lines, which no script reads;
 - optionally, a `Memory.base` at the vault root with views of the active,
   pinned and stale notes. The skill works without one.
 
