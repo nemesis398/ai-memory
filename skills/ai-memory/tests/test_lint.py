@@ -236,9 +236,18 @@ class Secrets(LintCase):
                    "Session 1fa42edb-43a9-44f1-9267-40a0a1705555, CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL.\n")
         self.assertEqual(self.lint(), [])
 
-    def test_session_notes_are_scanned_too(self):
-        write_note(self.sessions, "2026-10-17 x.md", SESSION_FRONT, "# X\n\nRan on 192.168.1.20.\n")
-        self.assertFinding(self.lint(), "WARN", "AI/sessions/2026-10-17 x.md", "192.168.1.20")
+    def test_a_session_note_is_a_record_and_is_not_scanned(self):
+        # A record keeps the addresses and names of what happened; the vault's
+        # permanent notes hold the same addresses and sync with it.
+        sha = "3f9a6c2e8b1d4f7a0c5e9b2d6f8a1c3e5b7d9f0a"
+        body = f"# X\n\nRan on 192.168.1.20 at commit {sha}.\n"
+        write_note(self.sessions, "2026-10-17 x.md", SESSION_FRONT, body)
+        write_note(self.archive, "2026-10-17 y.md", SESSION_FRONT, body)
+        self.assertEqual(self.lint(), [])
+
+    def test_an_archived_memory_note_is_still_scanned(self):
+        write_note(self.archive, "x.md", front(status="superseded"), "Ran on 192.168.1.20.\n")
+        self.assertFinding(self.lint(), "WARN", "AI/archive/x.md", "192.168.1.20")
 
 
 class SessionRules(LintCase):
@@ -266,11 +275,21 @@ class SessionRules(LintCase):
     def test_an_archived_session_note_answers_for_the_session_rules(self):
         write_sized_note(self.archive, "2026-10-17 x.md", SESSION_FRONT, HARD_CAP + 500)
         write_note(self.archive, "a.md", SESSION_FRONT.replace('description: "Built the note reader."\n', ""))
-        write_note(self.archive, "b.md", SESSION_FRONT, "Ran on 192.168.1.20.\n")
         findings = self.lint({"claude-code": ["hook"]})
         self.assertNoFinding(findings, "AI/archive/2026-10-17 x.md")
-        self.assertEqual([(f.level, f.rel) for f in findings],
-                         [("ERROR", "AI/archive/a.md"), ("WARN", "AI/archive/b.md")])
+        self.assertEqual([(f.level, f.rel) for f in findings], [("ERROR", "AI/archive/a.md")])
+
+    def test_a_superseded_note_in_the_archive_has_no_size_cap(self):
+        write_sized_note(self.archive, "soft.md", front(status="superseded"), SOFT_CAP + 1)
+        write_sized_note(self.archive, "hard.md", front(status="superseded"), HARD_CAP + 1)
+        self.assertEqual(self.lint(), [])
+
+    def test_a_size_cap_holds_for_every_note_that_is_not_retired(self):
+        write_sized_note(self.archive, "kept.md", front(status="active"), SOFT_CAP + 1)
+        write_sized_note(self.memory, "stray.md", front(status="superseded"), SOFT_CAP + 1)
+        findings = self.lint()
+        self.assertFinding(findings, "WARN", "AI/archive/kept.md", "over 2 KB")
+        self.assertFinding(findings, "WARN", "AI/memory/stray.md", "over 2 KB")
 
     def test_any_other_archived_note_still_answers_for_the_memory_rules(self):
         write_note(self.archive, "x.md", front(type="concept", status="draft"))

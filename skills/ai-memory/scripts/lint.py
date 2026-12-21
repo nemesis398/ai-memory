@@ -6,12 +6,14 @@
 Prints one `LEVEL rel: message` line per finding and exits 1 on any ERROR,
 else 0, so a caller such as vault-check can count the lines by their prefix.
 
-The memory and archive folders answer for every memory rule. The sessions folder answers
+The memory and archive folders answer for every memory rule, except that a
+superseded note in the archive has no size cap. The sessions folder answers
 only for what a session note has: flat frontmatter, `type: session`, a
 description, an `updated` date and known domains. Session notes carry no
 status, no tags and no size cap. A note with `type: session` in the archive
-folder is an archived session note and answers for the same rules. The
-secrets heuristic and markdownlint-cli2 cover all three folders. The heuristic
+folder is an archived session note and answers for the same rules.
+markdownlint-cli2 covers all three folders. The secrets heuristic covers
+memory notes only, because a session note is a record of what happened. It
 flags private addresses anywhere, URLs included, and token-like runs only
 outside URLs.
 """
@@ -94,9 +96,9 @@ def lint_vault(vault: Path, domains: dict[str, list[str]]) -> list[Finding]:
                 findings += _session_findings(note, domains)
             else:
                 findings += _memory_findings(note, folder, domains, archive_rel)
+                findings += _secret_findings(note)
                 if _is_pinned(note):
                     pinned.append(note)
-            findings += _secret_findings(note)
     pinned_chars = _block_chars(pinned)
     if pinned_chars > PINNED_BUDGET:
         findings.append(Finding("WARN", memory_rel,
@@ -174,6 +176,8 @@ def _memory_findings(note: Note, folder: str, domains: dict[str, list[str]],
         out.append(Finding("WARN", note.rel,
                            f"a gotcha needs its symptom in backticks in the description, "
                            f"{SYMPTOM_MIN} characters or more"))
+    if note.status == "superseded" and folder == archive_rel:
+        return out  # nothing injects a retired note, so its size costs nothing
     if note.size > HARD_CAP:
         out.append(Finding("ERROR", note.rel, f"{note.size} bytes, over 6 KB ({HARD_CAP})"))
     elif note.size > SOFT_CAP:
