@@ -276,8 +276,9 @@ note, a colon, and why it is wrong.
 ```
 
 A run that writes no session note, such as a subagent, puts that bullet in its
-report. The sweep report lists it under *Archive proposals*, never as a
-candidate, and the weekly review puts it to the user.
+report. The sweep report lists the bullet of a session note under *Archive
+proposals*, never as a candidate. It does not read a log, so the weekly review
+reads those lines itself, and puts either to the user.
 
 Anything else, a supersede or an archival without a successor, is a proposal
 for the weekly review, and these steps wait until the user has confirmed it.
@@ -305,7 +306,8 @@ for the weekly review, and these steps wait until the user has confirmed it.
 
 A note that nobody misses is archived without a successor, once the user has
 confirmed it: steps 2 and 3, `status: superseded`, then the move. Every note
-in `AREA/archive/` is superseded, session notes aside, so none of them shows in the *Active* view.
+in `AREA/archive/` is superseded, session notes aside, so none of them shows in
+the *Active* view.
 
 ### Review a note
 
