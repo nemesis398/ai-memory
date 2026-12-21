@@ -55,7 +55,7 @@ non-obvious about it and save that.
 **Never save:**
 
 - task progress, completed-work logs, or what happened this session (that's
-  the session note)
+  the session note, or the vault's log)
 - anything restated from CLAUDE.md, a skill, or a memory that was injected
 - negative claims such as "tool X is broken": they harden into refusals that
   outlive the bug
@@ -76,7 +76,7 @@ note in the area. The lint warns on private IPv4 addresses and on long token-lik
 | A correction of a repeatable step | the skill that runs the step |
 | A rule for every session | CLAUDE.md |
 | A fact about one machine | that machine's note or runbook |
-| What happened, what is next | the session note, or the task tracker |
+| What happened, what is next | the session note or the vault's log, or the task tracker |
 | Something that fits none of those | a memory |
 
 **A gotcha lives where it bites.** The gotcha test, defined with the kinds
@@ -88,7 +88,9 @@ it. It becomes a memory only when no such home exists.
 
 **When to write:** during a turn only for an explicit request, a correction or
 confirmation from the user, or a verified surprise. Everything else goes into the
-session note's *Memory candidates*, which is searchable but never injected.
+session note's *Memory candidates*, or, where the `journal` skill keeps a log,
+into a log line that starts with `Memory candidate:`. Both are searchable but
+never injected.
 
 **Write when a cost repeats, not when something happens once.** The same error
 signature in two sessions, or more than 20 turns spent on one problem, makes a
@@ -236,7 +238,10 @@ the date and the version are what a review re-checks it against.
   review with the user. It starts from the sweep report,
   `python3 -B "${CLAUDE_SKILL_DIR}/scripts/sweep.py" report --since YYYY-MM-DD`
   with the day of the last review, which lists the candidates, the archive
-  proposals and the recurring misses and decides nothing. Put each proposal to
+  proposals and the recurring misses and decides nothing. It reads session
+  notes only: where the `journal` skill keeps a log, the candidates are its
+  lines that start with `Memory candidate:`, and "None" in the report says
+  nothing about them. Put each proposal to
   the user as recommended or not recommended, with a one-line reason, and the
   user confirms each one.
 - **Log what was injected.** Every hook appends what it injected, and why, to
@@ -265,16 +270,18 @@ reason. The user's answer is the
 confirmation, and the steps below follow it. When no answer can come, because
 the user said not to ask or the run is a hook, a cron run, a subagent or
 `--print`, change nothing. Add one bullet under the session note's *Memory
-candidates* instead: the word `archive`, a bare wikilink to the note, a colon,
-and why it is wrong.
+candidates* instead, or, where the `journal` skill keeps a log, a log line that
+starts with `Memory candidate:`: the word `archive`, a bare wikilink to the
+note, a colon, and why it is wrong.
 
 ```markdown
 - archive [[pkill-f-kills-the-claude-code-bash-wrapper]]: why it is wrong, in one line.
 ```
 
 A run that writes no session note, such as a subagent, puts that bullet in its
-report. The sweep report lists it under *Archive proposals*, never as a
-candidate, and the weekly review puts it to the user.
+report. The sweep report lists the bullet of a session note under *Archive
+proposals*, never as a candidate. It does not read a log, so the weekly review
+reads those lines itself, and puts either to the user.
 
 Anything else, a supersede or an archival without a successor, is a proposal
 for the weekly review, and these steps wait until the user has confirmed it.
@@ -302,7 +309,8 @@ for the weekly review, and these steps wait until the user has confirmed it.
 
 A note that nobody misses is archived without a successor, once the user has
 confirmed it: steps 2 and 3, `status: superseded`, then the move. Every note
-in `AREA/archive/` is superseded, so none of them shows in the *Active* view.
+in `AREA/archive/` is superseded, session notes aside, so none of them shows in
+the *Active* view.
 
 ### Review a note
 

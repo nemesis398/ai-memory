@@ -263,6 +263,32 @@ class SessionRules(LintCase):
         self.assertFinding(findings, "ERROR", "AI/sessions/c.md", "nested")
         self.assertFinding(findings, "WARN", "AI/sessions/d.md", "claude-code")
 
+    def test_an_archived_session_note_answers_for_the_session_rules(self):
+        write_sized_note(self.archive, "2026-10-17 x.md", SESSION_FRONT, HARD_CAP + 500)
+        write_note(self.archive, "a.md", SESSION_FRONT.replace('description: "Built the note reader."\n', ""))
+        write_note(self.archive, "b.md", SESSION_FRONT, "Ran on 192.168.1.20.\n")
+        findings = self.lint({"claude-code": ["hook"]})
+        self.assertNoFinding(findings, "AI/archive/2026-10-17 x.md")
+        self.assertEqual([(f.level, f.rel) for f in findings],
+                         [("ERROR", "AI/archive/a.md"), ("WARN", "AI/archive/b.md")])
+
+    def test_any_other_archived_note_still_answers_for_the_memory_rules(self):
+        write_note(self.archive, "x.md", front(type="concept", status="draft"))
+        write_note(self.archive, "y.md", front(type=None))
+        findings = self.lint()
+        self.assertFinding(findings, "ERROR", "AI/archive/x.md", "must be memory")
+        self.assertFinding(findings, "ERROR", "AI/archive/x.md", "status")
+        self.assertFinding(findings, "ERROR", "AI/archive/y.md", "must be memory")
+
+    def test_a_session_note_in_the_memory_folder_is_still_an_error(self):
+        write_note(self.memory, "x.md", SESSION_FRONT)
+        self.assertFinding(self.lint(), "ERROR", "AI/memory/x.md", "must be memory")
+
+    def test_an_archived_session_note_never_counts_as_pinned(self):
+        pinned = SESSION_FRONT.replace('"Built the note reader."', f'"{text(PINNED_BUDGET)}"')
+        write_note(self.archive, "x.md", pinned + "status: active\ntags: [reference, pinned]\n")
+        self.assertEqual(self.lint(), [])
+
 
 class Markdownlint(LintCase):
     def test_markdownlint_findings_become_errors(self):
@@ -389,6 +415,18 @@ class Cli(LintCase):
         self.assertIn("AI/archive: 1 note,", done.stdout)
         self.assertIn("AI/sessions: 1 note,", done.stdout)
         self.assertIn("kinds in AI/memory: gotcha 2, feedback 0, preference 1, reference 0", done.stdout)
+        self.assertIn(f"pinned: 1 note, {pinned} of {PINNED_BUDGET} characters", done.stdout)
+
+    def test_summary_counts_an_archived_session_note_but_never_as_pinned(self):
+        write_note(self.memory, "a.md", front(tags="[reference, pinned]", description="Fact."))
+        write_note(self.archive, "d.md", front(status="superseded"))
+        write_note(self.archive, "2026-10-17 s.md",
+                   SESSION_FRONT + "status: active\ntags: [reference, pinned]\n")
+        done = self.run_cli("--summary")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        archive_bytes = sum(p.stat().st_size for p in self.archive.glob("*.md"))
+        pinned = len("- a: Fact.") + 1
+        self.assertIn(f"AI/archive: 2 notes, {archive_bytes} bytes", done.stdout)
         self.assertIn(f"pinned: 1 note, {pinned} of {PINNED_BUDGET} characters", done.stdout)
 
     def test_a_missing_vault_is_a_usage_error(self):
