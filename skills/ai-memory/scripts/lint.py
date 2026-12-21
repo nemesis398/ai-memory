@@ -9,9 +9,11 @@ else 0, so a caller such as vault-check can count the lines by their prefix.
 The memory and archive folders answer for every memory rule. The sessions folder answers
 only for what a session note has: flat frontmatter, `type: session`, a
 description, an `updated` date and known domains. Session notes carry no
-status, no tags and no size cap. The secrets heuristic and markdownlint-cli2
-cover all three folders. The heuristic flags private addresses anywhere, URLs
-included, and token-like runs only outside URLs.
+status, no tags and no size cap. A note with `type: session` in the archive
+folder is an archived session note and answers for the same rules. The
+secrets heuristic and markdownlint-cli2 cover all three folders. The heuristic
+flags private addresses anywhere, URLs included, and token-like runs only
+outside URLs.
 """
 from __future__ import annotations
 
@@ -83,12 +85,12 @@ def lint_vault(vault: Path, domains: dict[str, list[str]]) -> list[Finding]:
     """Every finding for the area, grouped by note, ERRORs first."""
     findings: list[Finding] = []
     pinned: list[Note] = []
-    folders = memory_rel, sessions_rel, archive_rel = _folders()
+    folders = memory_rel, _, archive_rel = _folders()
     for folder in folders:
         notes, problems = load_notes(vault / folder, vault)
         findings += [Finding("ERROR", rel, message) for rel, message in problems]
         for note in notes:
-            if folder == sessions_rel:
+            if _is_session(note, folder):
                 findings += _session_findings(note, domains)
             else:
                 findings += _memory_findings(note, folder, domains, archive_rel)
@@ -102,6 +104,14 @@ def lint_vault(vault: Path, domains: dict[str, list[str]]) -> list[Finding]:
                                 f"over the {PINNED_BUDGET} budget"))
     findings += markdown_findings(vault)
     return sorted(findings, key=lambda f: (f.rel, f.level != "ERROR"))
+
+
+def _is_session(note: Note, folder: str) -> bool:
+    """Whether the session rules hold for a note in `folder`: always in the
+    sessions folder, and in the archive for a note that says it is one."""
+    _, sessions_rel, archive_rel = _folders()
+    return folder == sessions_rel or (
+        folder == archive_rel and note.meta.get("type") == "session")
 
 
 def _is_pinned(note: Note) -> bool:
@@ -253,7 +263,7 @@ def _summary(vault: Path) -> list[str]:
     """Counts for the telemetry report: notes and bytes per folder, kinds in
     the memory folder and the pinned characters against their budget."""
     out = []
-    folders = memory_rel, sessions_rel, _ = _folders()
+    folders = memory_rel, *_ = _folders()
     pinned: list[Note] = []
     kinds = dict.fromkeys(KINDS, 0)
     for folder in folders:
@@ -265,7 +275,7 @@ def _summary(vault: Path) -> list[str]:
                 for tag in note.tags:
                     if tag in kinds:
                         kinds[tag] += 1
-            if folder != sessions_rel and _is_pinned(note):
+            if not _is_session(note, folder) and _is_pinned(note):
                 pinned.append(note)
     out.append(f"kinds in {memory_rel}: " + ", ".join(f"{k} {n}" for k, n in kinds.items()))
     out.append(f"pinned: {_plural(len(pinned), 'note')}, "
