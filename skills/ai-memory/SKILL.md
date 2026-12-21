@@ -88,7 +88,9 @@ it. It becomes a memory only when no such home exists.
 
 **When to write:** during a turn only for an explicit request, a correction or
 confirmation from the user, or a verified surprise. Everything else goes into the
-session note's *Memory candidates*, which is searchable but never injected.
+session note's *Memory candidates*, or, where the `journal` skill keeps a log,
+into a log line that starts with `Memory candidate:`. Both are searchable but
+never injected.
 
 **Write when a cost repeats, not when something happens once.** The same error
 signature in two sessions, or more than 20 turns spent on one problem, makes a
@@ -265,8 +267,9 @@ reason. The user's answer is the
 confirmation, and the steps below follow it. When no answer can come, because
 the user said not to ask or the run is a hook, a cron run, a subagent or
 `--print`, change nothing. Add one bullet under the session note's *Memory
-candidates* instead: the word `archive`, a bare wikilink to the note, a colon,
-and why it is wrong.
+candidates* instead, or, where the `journal` skill keeps a log, a log line that
+starts with `Memory candidate:`: the word `archive`, a bare wikilink to the
+note, a colon, and why it is wrong.
 
 ```markdown
 - archive [[pkill-f-kills-the-claude-code-bash-wrapper]]: why it is wrong, in one line.
@@ -302,7 +305,7 @@ for the weekly review, and these steps wait until the user has confirmed it.
 
 A note that nobody misses is archived without a successor, once the user has
 confirmed it: steps 2 and 3, `status: superseded`, then the move. Every note
-in `AREA/archive/` is superseded, so none of them shows in the *Active* view.
+in `AREA/archive/` is superseded, session notes aside, so none of them shows in the *Active* view.
 
 ### Review a note
 
