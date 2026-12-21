@@ -66,7 +66,8 @@ non-obvious about it and save that.
 - secrets, tokens, internal IPs, and sensitive personal details unless asked
 
 The vault may sync to the user's phone, so the last item holds for every
-note in the area. The lint warns on private IPv4 addresses and on long token-like runs.
+note in the area. The lint warns on private IPv4 addresses and on long token-like runs in memory
+notes. It does not scan session notes, which are records.
 
 ## Put it somewhere better first
 
@@ -175,7 +176,8 @@ it, so it has to be unique in the whole vault.
     path.
   - `pinned`: operating knowledge that nearly every session needs.
 - **Size:** soft cap 2 KB (2048 bytes), hard cap 6 KB (6144 bytes), flagged by
-  a lint script. Over the soft cap is a WARN, over the hard cap an ERROR.
+  a lint script. Over the soft cap is a WARN, over the hard cap an ERROR. A
+  superseded note in the archive has no cap.
 - **`updated` moves only when the claim was re-checked.** It drives the review
   queue.
 

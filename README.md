@@ -33,8 +33,8 @@ Claude then takes the right command the first time.
   failure to `~/.local/state/ai-memory/hook.log`, a directory that
   `AI_MEMORY_STATE_ROOT` moves. `AI_MEMORY_DISABLED=1` turns them off.
 - **`scripts/lint.py`** checks the notes: frontmatter, description length,
-  unknown domains, private IPv4 addresses and token-like runs, and the
-  Markdown with `markdownlint-cli2`.
+  unknown domains, private IPv4 addresses and token-like runs in memory notes,
+  and the Markdown with `markdownlint-cli2`.
 - **`scripts/sweep.py report --since YYYY-MM-DD`** prints the report a weekly
   review with the user starts from: memory candidates from the session notes
   since that day, archive proposals, recurring misses and the notes due for
