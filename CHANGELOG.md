@@ -4,6 +4,20 @@ All notable changes to this plugin are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.1] - 2026-12-21
+
+### Changed
+
+- The skill names the other home of a memory candidate or an `archive`
+  proposal: where the `journal` skill keeps a log instead of session notes, a
+  log line that starts with `Memory candidate:`.
+
+### Fixed
+
+- `lint.py` holds a note with `type: session` in the archive folder to the
+  rules of a session note, not of a memory, and never counts it as pinned.
+  Every other archived note is judged as before.
+
 ## [0.3.0] - 2026-12-17
 
 ### Added
